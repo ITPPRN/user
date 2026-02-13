@@ -3,7 +3,7 @@ package configs
 type CfgKey string
 
 const (
-	JWTKey            CfgKey = "JWT_SECRET_KEY"
+	InternalSecret    CfgKey = "INTERNAL_SECRET"
 	FiberPort         CfgKey = "APP_PORT"
 	FiberMode         CfgKey = "APP_MODE"
 	RedisHost         CfgKey = "REDIS_HOST"
@@ -23,14 +23,19 @@ const (
 	PostgresDatabase2 CfgKey = "DB_NAME_2"
 	PostgresSchema2   CfgKey = "DB_SCHEMA_2"
 	PostgresSslMode2  CfgKey = "DB_SSLMODE_2"
-	KeyCloakHost      CfgKey = "KC_HOST"
-	KeyCloakPort      CfgKey = "KC_PORT"
-	ClientID          CfgKey = "KC_CLIENT_ID"
-	ClientSecret      CfgKey = "KC_CLIENT_SECRET"
-	RealmName         CfgKey = "KC_REALM_NAME"
-	AdminUsername     CfgKey = "KC_ADMIN_USER"
-	AdminPassword     CfgKey = "KC_ADMIN_PASS"
+	// KeyCloakHost      CfgKey = "KC_HOST"
+	// KeyCloakPort      CfgKey = "KC_PORT"
+	// ClientID          CfgKey = "KC_CLIENT_ID"
+	// ClientSecret      CfgKey = "KC_CLIENT_SECRET"
+	// RealmName         CfgKey = "KC_REALM_NAME"
+	// AdminUsername     CfgKey = "KC_ADMIN_USER"
+	// AdminPassword     CfgKey = "KC_ADMIN_PASS"
 	// PublicKey        CfgKey = "KC_PUBLIC_KEY"
+	RabbitMqHost     CfgKey = "RQ_HOST"
+	RabbitMqPort     CfgKey = "RQ_PORT"
+	RabbitMqUsername CfgKey = "RQ_USER"
+	RabbitMqPassword CfgKey = "RQ_PASS"
+	RabbitMqVHost    CfgKey = "RQ_VHOST"
 )
 
 type Config struct {
@@ -38,19 +43,29 @@ type Config struct {
 	Postgres  PostgresSql
 	Postgres2 PostgresSql
 	Redis     Redis
-	KeyCloak  KeyCloak
+	// KeyCloak  KeyCloak
+	RabbitMQ RabbitMQ
+}
+
+type RabbitMQ struct {
+	Username string
+	Password string `json:"-"`
+	Host     string
+	Port     string
+	VHost    string
 }
 
 type Fiber struct {
-	Port string
-	Mode string
+	Port           string
+	Mode           string
+	InternalSecret string
 }
 
 type PostgresSql struct {
 	Host         string
 	Port         string
 	Username     string
-	Password     string
+	Password     string `json:"-"`
 	DatabaseName string
 	SslMode      string
 	Schema       string
@@ -59,16 +74,16 @@ type PostgresSql struct {
 type Redis struct {
 	Host     string
 	Port     string
-	Password string
+	Password string `json:"-"`
 }
 
-type KeyCloak struct {
-	Host          string
-	Port          string
-	ClientID      string
-	ClientSecret  string
-	RealmName     string
-	AdminUsername string
-	AdminPassword string
-	// PublicKey     string
-}
+// type KeyCloak struct {
+// 	Host          string
+// 	Port          string
+// 	ClientID      string
+// 	ClientSecret  string
+// 	RealmName     string
+// 	AdminUsername string
+// 	AdminPassword string
+// 	// PublicKey     string
+// }

@@ -64,8 +64,8 @@ type Users struct {
 	SectionID    uint `gorm:"column:section_id" json:"section_id"`
 	PositionID   uint `gorm:"column:position_id" json:"position_id"`
 
-	IsActive  bool      `gorm:"column:is_active;default:true" json:"is_active"`
-	UpdatedAt time.Time `gorm:"column:updated_at" json:"updated_at"`
+	// IsActive  bool      `gorm:"column:is_active;default:true" json:"is_active"`
+	// UpdatedAt time.Time `gorm:"column:updated_at" json:"updated_at"`
 }
 
 func (Users) TableName() string { return "users" }

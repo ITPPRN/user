@@ -1,0 +1,38 @@
+stages:
+  - analyze
+  - test
+  - build
+
+# 1. ตรวจสอบโค้ดและความปลอดภัย
+static_analysis:
+  stage: analyze
+  image: golangci/golangci-lint:latest-alpine
+  script:
+    - golangci-lint run ./... --verbose
+    - go install github.com/securego/gosec/v2/cmd/gosec@latest
+    - gosec ./...
+  allow_failure: false
+
+# 2. รัน Unit Test ทั้งหมด
+run_unit_tests:
+  stage: test
+  image: golang:1.25.4-alpine3.22
+  script:
+    - go test -v ./...
+  only:
+    - main
+    - merge_requests
+
+# 3. สร้าง Docker Image (เมื่อ Test ผ่านหมดแล้ว)
+build_image:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+  only:
+    - main

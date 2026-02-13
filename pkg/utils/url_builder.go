@@ -34,10 +34,22 @@ func UrlBuilder(urlType string, cfg *configs.Config) (string, error) {
 		)
 	case "redis":
 		url = fmt.Sprintf("%s:%s", cfg.Redis.Host, cfg.Redis.Port)
-	case "keycloak":
-		url = fmt.Sprintf("http://%s:%s", cfg.KeyCloak.Host, cfg.KeyCloak.Port)
-		// url = fmt.Sprintf("%s:%s", cfg.KeyCloak.Host, cfg.KeyCloak.Port)
-		//url = "http://localhost:8080"
+	// case "keycloak":
+	// 	url = fmt.Sprintf("http://%s:%s", cfg.KeyCloak.Host, cfg.KeyCloak.Port)
+	// url = fmt.Sprintf("%s:%s", cfg.KeyCloak.Host, cfg.KeyCloak.Port)
+	//url = "http://localhost:8080"
+	case "rabbitmq":
+		vhost := cfg.RabbitMQ.VHost
+		if vhost == "" {
+			vhost = "/" // fallback เป็น default ถ้าไม่ได้ตั้ง
+		}
+		url = fmt.Sprintf("amqp://%s:%s@%s:%s/%s",
+			cfg.RabbitMQ.Username,
+			cfg.RabbitMQ.Password,
+			cfg.RabbitMQ.Host,
+			cfg.RabbitMQ.Port,
+			vhost,
+		)
 	default:
 		err := fmt.Sprintf("error,url builder Unknown url type: %s", urlType)
 		return "", errors.New(err)

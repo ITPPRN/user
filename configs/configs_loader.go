@@ -16,38 +16,87 @@ func LoadConfigs(cfg *Config) {
 	clientSecret := os.Getenv("INFISICAL_CLIENT_SECRET")
 	projectID := os.Getenv("INFISICAL_PROJECT_ID")
 
-	client := infisical.NewInfisicalClient(
-		context.Background(),
-		infisical.Config{
-			SiteUrl: infisicalURL, // ตัวเลือก, ค่าเริ่มต้นคือ https://app.infisical.com
-		})
-
-	_, err := client.Auth().UniversalAuthLogin(clientID, clientSecret)
-	if err != nil {
-		fmt.Printf("การยืนยันตัวตนล้มเหลว: %v", err)
-		os.Exit(1)
+	infisicalEnv := os.Getenv("INFISICAL_ENV")
+	if infisicalEnv == "" {
+		infisicalEnv = "dev"
 	}
 
-	apiKeySecrets, err := client.Secrets().List(
-		infisical.ListSecretsOptions{
-			ProjectID:   projectID,
-			SecretPath:  "/backend",
-			Environment: "dev",
-		},
-	)
-	if err != nil {
-		logs.Error(err)
+	var apiKeySecrets []infisical.Secret
+	var err error
+
+	// 2. พยายามเชื่อมต่อ Infisical (เฉพาะเมื่อมี Credentials ครบ)
+	if clientID != "" && clientSecret != "" && projectID != "" {
+		client := infisical.NewInfisicalClient(context.Background(), infisical.Config{
+			SiteUrl: infisicalURL,
+		})
+
+		_, err = client.Auth().UniversalAuthLogin(clientID, clientSecret)
+		if err != nil {
+			logs.Warn(fmt.Sprintf("Infisical Auth Failed: %v. Falling back to System Env.", err))
+		} else {
+			apiKeySecrets, err = client.Secrets().List(infisical.ListSecretsOptions{
+				ProjectID:   projectID,
+				SecretPath:  "/backend",
+				Environment: infisicalEnv,
+			})
+			if err != nil {
+				logs.Warn(fmt.Sprintf("Could not list secrets from Infisical: %v", err))
+			}
+		}
+	} else {
+		logs.Info("Infisical credentials not found. Using System Environment Variables only.")
 	}
 
 	setData := func(key CfgKey) string {
+		// ชั้นที่ 1: หาใน Infisical
 		for _, secret := range apiKeySecrets {
 			if secret.SecretKey == string(key) {
 				return secret.SecretValue
 			}
 		}
-		logs.Error(fmt.Sprintf("ไม่พบคีย์ %s ใน Secrets ของ Infisical", key))
+		
+		// ชั้นที่ 2: ถ้าไม่เจอ หรือ Infisical ใช้ไม่ได้ ให้หาใน Environment Variable (จาก .env หรือ Docker -e)
+		val := os.Getenv(string(key))
+		if val != "" {
+			return val
+		}
+
+		logs.Warn(fmt.Sprintf("Key [%s] not found in Infisical or System Env", key))
 		return ""
 	}
+
+	// client := infisical.NewInfisicalClient(
+	// 	context.Background(),
+	// 	infisical.Config{
+	// 		SiteUrl: infisicalURL,
+	// 	})
+
+	// _, err := client.Auth().UniversalAuthLogin(clientID, clientSecret)
+	// if err != nil {
+	// 	fmt.Printf("การยืนยันตัวตนล้มเหลว: %v", err)
+	// 	os.Exit(1)
+	// }
+
+	// apiKeySecrets, err := client.Secrets().List(
+	// 	infisical.ListSecretsOptions{
+	// 		ProjectID:   projectID,
+	// 		SecretPath:  "/backend",
+	// 		Environment: "dev",
+	// 	},
+	// )
+	// if err != nil {
+	// 	logs.Error(err)
+	// }
+
+	// setData := func(key CfgKey) string {
+	// 	for _, secret := range apiKeySecrets {
+	// 		if secret.SecretKey == string(key) {
+	// 			return secret.SecretValue
+	// 		}
+	// 	}
+	// 	logs.Error(fmt.Sprintf("ไม่พบคีย์ %s ใน Secrets ของ Infisical", key))
+	// 	return ""
+	// }
 
 	// setJWTPublicKEY := func() {
 	// 	cfg.KeyCloak.PublicKey = setData(PublicKey)
@@ -63,6 +112,7 @@ func LoadConfigs(cfg *Config) {
 	// การตั้งค่าสำหรับแอปพลิเคชัน
 	cfg.App.Port = setData(FiberPort)
 	cfg.App.Mode = setData(FiberMode)
+	cfg.App.InternalSecret = setData(InternalSecret)
 
 	// การตั้งค่าสำหรับ PostgreSQL
 	cfg.Postgres.Host = setData(PostgresHost)
@@ -85,13 +135,19 @@ func LoadConfigs(cfg *Config) {
 	cfg.Redis.Port = setData(RedisPort)
 	cfg.Redis.Password = setData(RedisPassword)
 
-	cfg.KeyCloak.Host = setData(KeyCloakHost)
-	cfg.KeyCloak.Port = setData(KeyCloakPort)
-	cfg.KeyCloak.AdminUsername = setData(AdminUsername)
-	cfg.KeyCloak.AdminPassword = setData(AdminPassword)
-	cfg.KeyCloak.ClientID = setData(ClientID)
-	cfg.KeyCloak.ClientSecret = setData(ClientSecret)
-	cfg.KeyCloak.RealmName = setData(RealmName)
+	// cfg.KeyCloak.Host = setData(KeyCloakHost)
+	// cfg.KeyCloak.Port = setData(KeyCloakPort)
+	// cfg.KeyCloak.AdminUsername = setData(AdminUsername)
+	// cfg.KeyCloak.AdminPassword = setData(AdminPassword)
+	// cfg.KeyCloak.ClientID = setData(ClientID)
+	// cfg.KeyCloak.ClientSecret = setData(ClientSecret)
+	// cfg.KeyCloak.RealmName = setData(RealmName)
+
+	cfg.RabbitMQ.Host = setData(RabbitMqHost)
+	cfg.RabbitMQ.Port = setData(RabbitMqPort)
+	cfg.RabbitMQ.Username = setData(RabbitMqUsername)
+	cfg.RabbitMQ.Password = setData(RabbitMqPassword)
+	cfg.RabbitMQ.VHost = setData(RabbitMqVHost)
 
 	printLog(cfg)
 }
@@ -110,13 +166,17 @@ func printLog(cfg *Config) {
 		PostgresDatabase: cfg.Postgres.DatabaseName,
 		PostgresSslMode:  cfg.Postgres.SslMode,
 		PostgresSchema:   cfg.Postgres.Schema,
-		KeyCloakHost:     cfg.KeyCloak.Host,
-		KeyCloakPort:     cfg.KeyCloak.Port,
-		ClientID:         cfg.KeyCloak.ClientID,
-		ClientSecret:     cfg.KeyCloak.ClientSecret,
-		RealmName:        cfg.KeyCloak.RealmName,
-		AdminUsername:    cfg.KeyCloak.AdminUsername,
-		AdminPassword:    cfg.KeyCloak.AdminPassword,
+		// KeyCloakHost:     cfg.KeyCloak.Host,
+		// KeyCloakPort:     cfg.KeyCloak.Port,
+		// ClientID:         cfg.KeyCloak.ClientID,
+		// ClientSecret:     cfg.KeyCloak.ClientSecret,
+		// RealmName:        cfg.KeyCloak.RealmName,
+		// AdminUsername:    cfg.KeyCloak.AdminUsername,
+		// AdminPassword:    cfg.KeyCloak.AdminPassword,
+		RabbitMqHost:     cfg.RabbitMQ.Host,
+		RabbitMqPort:     cfg.RabbitMQ.Port,
+		RabbitMqUsername: cfg.RabbitMQ.Username,
+		RabbitMqPassword: cfg.RabbitMQ.Password,
 		// PublicKey:        cfg.KeyCloak.PublicKey,
 	}
 

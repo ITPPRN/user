@@ -29,7 +29,7 @@ var logger *zap.Logger
 // 	//     }
 // 	// }()
 // 	return func() {
-// 		if err := logger.Sync(); err != nil {
+// 		if err := logger.Sync(); err != nil {fsdefsdf
 // 			handleSyncError(err)
 // 		}
 // 	}

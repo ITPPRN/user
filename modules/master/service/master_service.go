@@ -11,19 +11,22 @@ import (
 type masterService struct {
 	masterRepo       models.MasterRepository
 	sourceMasterRepo models.SourceMasterRepository
+	producerSrv      models.ProducerService
 }
 
 func NewMasterService(
 	masterRepo models.MasterRepository,
 	sourceMasterRepo models.SourceMasterRepository,
+	producerSrv models.ProducerService,
 ) models.MasterService {
 	return &masterService{
 		masterRepo,
 		sourceMasterRepo,
+		producerSrv,
 	}
 }
 
-func (s masterService) SyncAllData() {
+func (s *masterService) SyncAllData() {
 
 	maxConcurrent := 4
 	sem := make(chan struct{}, maxConcurrent)
@@ -43,16 +46,16 @@ func (s masterService) SyncAllData() {
 	}
 	logs.Info("🚀 Starting Sync Data...")
 
-	for _,job := range jobs{
+	for _, job := range jobs {
 
 		wg.Add(1)
 
-		go func(jName string,jFunc func() error){
+		go func(jName string, jFunc func() error) {
 			defer wg.Done()
 
 			sem <- struct{}{}
 
-			defer func() { <-sem}()
+			defer func() { <-sem }()
 
 			defer func() {
 				if r := recover(); r != nil {
@@ -61,12 +64,12 @@ func (s masterService) SyncAllData() {
 			}()
 
 			logs.Info(fmt.Sprintf("⏳ Syncing %s...", jName))
-			if err := jFunc();err != nil{
+			if err := jFunc(); err != nil {
 				errChan <- fmt.Errorf("❌ Failed %s: %v", jName, err)
-			}else{
+			} else {
 				logs.Info(fmt.Sprintf("✅ Success %s", jName))
 			}
-		}(job.Name,job.Func)
+		}(job.Name, job.Func)
 
 	}
 
@@ -75,14 +78,14 @@ func (s masterService) SyncAllData() {
 	close(errChan)
 
 	errorCount := 0
-    for err := range errChan {
-        logs.Error(err) 
-        errorCount++
-    }
+	for err := range errChan {
+		logs.Error(err)
+		errorCount++
+	}
 
-    if errorCount > 0 {
-        logs.Warn(fmt.Sprintf("⚠️ Sync completed with %d errors", errorCount))
-    } else {
-        logs.Info("✨ All tables synced successfully!")
-    }
+	if errorCount > 0 {
+		logs.Warn(fmt.Sprintf("⚠️ Sync completed with %d errors", errorCount))
+	} else {
+		logs.Info("✨ All tables synced successfully!")
+	}
 }

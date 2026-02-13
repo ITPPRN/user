@@ -12,8 +12,11 @@ import (
 	"user-service/modules/servers"
 	databases "user-service/pkg/databases/postgres"
 	redis "user-service/pkg/databases/redis"
-	keycloak "user-service/pkg/keycloak"
 	"user-service/pkg/middlewares"
+
+	// keycloak "user-service/pkg/keycloak"
+	// "user-service/pkg/middlewares"
+	rabbitmq "user-service/pkg/rabbitmq"
 	"user-service/pkg/utils"
 )
 
@@ -35,9 +38,7 @@ func main() {
 
 	tempCleanup := logs.Init(false)
 
-	if err := godotenv.Load("../.env"); err != nil {
-		logs.Error(err)
-	}
+	_ = godotenv.Load("../.env")
 
 	cfg := new(configs.Config)
 
@@ -58,12 +59,10 @@ func main() {
 	// Test logs
 	logs.Info("Application is starting...", zap.String("mode", cfg.App.Mode))
 
-	middlewares.InitKeycloakValidator(
-		cfg.KeyCloak.Host,
-		cfg.KeyCloak.Port,
-		cfg.KeyCloak.RealmName,
-		cfg.KeyCloak.ClientID,
-	)
+	if cfg.App.InternalSecret == "" {
+		logs.Fatal("Critical Error: Internal Secret is missing")
+	}
+	middlewares.InitInternalSecret(cfg.App.InternalSecret)
 
 	localDSN, err := utils.UrlBuilder("postgres", cfg)
 	if err != nil {
@@ -87,9 +86,29 @@ func main() {
 
 	redis := redis.NewRedisClient(cfg)
 
-	keycloak := keycloak.NewKeyCloakClient(cfg)
+	// keycloak := keycloak.NewKeyCloakClient(cfg)
 
-	server := servers.NewServer(cfg, db, db2, redis, keycloak)
+	rabbitConn, err := rabbitmq.NewRabbitMQConnection(cfg)
+	if err != nil {
+		logs.Fatal(err)
+	}
+	defer func() {
+		if err := rabbitConn.Close(); err != nil {
+			logs.Error("Failed to close RabbitMQ connection", zap.Error(err))
+		}
+	}()
+
+	rabbitCh, err := rabbitmq.NewRabbitMQChannel(rabbitConn)
+	if err != nil {
+		logs.Fatal(err)
+	}
+	defer func() {
+		if err := rabbitCh.Close(); err != nil {
+			logs.Error("Failed to close RabbitMQ channel", zap.Error(err))
+		}
+	}()
+
+	server := servers.NewServer(cfg, db, db2, redis, rabbitConn, rabbitCh)
 
 	server.Start()
 }

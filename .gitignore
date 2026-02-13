@@ -1,0 +1,6 @@
+.env
+*.env
+main
+app/main
+gosec-report.json
+.DS_Store

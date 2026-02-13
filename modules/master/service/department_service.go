@@ -2,6 +2,7 @@ package service
 
 import (
 	"user-service/logs"
+	"user-service/modules/entities/events"
 	"user-service/modules/entities/models"
 	"user-service/pkg/errs"
 	"user-service/pkg/utils"
@@ -16,16 +17,7 @@ func (s masterService) SyncAllDepartmentData() error {
 		func(lastID uint, limit int) ([]models.CentralDepartment, error) {
 			return s.sourceMasterRepo.GetDepartments(lastID, limit)
 		},
-		func(data []models.CentralDepartment) error {
-
-			var departments []models.Departments
-
-			for _, department := range data {
-				dep := department
-				departments = append(departments, *utils.SourceDepartmentsToDepartments(&dep))
-			}
-			return s.masterRepo.SyncDepartment(departments)
-		},
+		s.saveDepartmentBatch,
 		func(item models.CentralDepartment) uint {
 			return item.DeptID
 		},
@@ -35,4 +27,67 @@ func (s masterService) SyncAllDepartmentData() error {
 		return errs.NewDataSyncError("Failed to synchronize Departments data")
 	}
 	return nil
+}
+
+func (s masterService) saveDepartmentBatch(data []models.CentralDepartment) error {
+
+	var departments []models.Departments
+
+	for _, department := range data {
+		dep := department
+		departments = append(departments, *utils.SourceDepartmentsToDepartments(&dep))
+	}
+	changedRows, err := s.masterRepo.SyncDepartment(departments)
+	if err != nil {
+		logs.Warn(err)
+		return err
+	}
+
+	if len(changedRows) > 0 {
+		logs.Infof("Detected %d changed departments, sending to RabbitMQ...", len(changedRows))
+
+		var departmentsEvent []events.DepartmentEvent
+		for _, row := range changedRows {
+			departmentsEvent = append(departmentsEvent, *utils.DepartmentToDepartmentChangeEvent(&row))
+		}
+
+		syncEvent := &events.MessageDepartmentEvent{
+			Departments: departmentsEvent,
+		}
+
+		if err := s.producerSrv.DepartmentChange(syncEvent); err != nil {
+			logs.Warnf("⚠️ Producer Error: %v", err)
+		}
+	} else {
+		logs.Info("Batch synced - No changes detected.")
+
+	}
+
+	return nil
+}
+
+func (s *masterService) BroadcastAllLocalDepartments() error {
+
+	return utils.BatchSync(
+		0,
+		1000,
+		func(lastID uint, limit int) ([]models.Departments, error) {
+			return s.masterRepo.GetDepartments(lastID, limit)
+		},
+		func(data []models.Departments) error {
+			var departmentsEvent []events.DepartmentEvent
+			for _, row := range data {
+				data := row
+				departmentsEvent = append(departmentsEvent, *utils.DepartmentToDepartmentChangeEvent(&data))
+			}
+			syncEvent := &events.MessageDepartmentEvent{
+				Departments: departmentsEvent,
+			}
+
+			return s.producerSrv.DepartmentChange(syncEvent)
+		},
+		func(item models.Departments) uint {
+			return item.ID
+		},
+	)
 }
