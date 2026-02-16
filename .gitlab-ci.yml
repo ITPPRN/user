@@ -46,8 +46,11 @@ build_image:
 
 deploy_to_server:
   stage: deploy
+  image: docker:latest
   tags:
     - internal
+  variables:
+    DOCKER_HOST: unix:///var/run/docker.sock
   script:
     - docker compose pull  # ดึง Image ตัวล่าสุดที่เพิ่ง Build
     - docker compose up -d # สั่งรันแอปใหม่ทันที
