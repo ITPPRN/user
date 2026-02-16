@@ -1,0 +1,12 @@
+services:
+  user-service:
+    image: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}
+    restart: always
+    ports:
+      - "18080:8080"
+    environment:
+      - INFISICAL_URL=${INFISICAL_URL}
+      - INFISICAL_PROJECT_ID=${INFISICAL_PROJECT_ID}
+      - INFISICAL_CLIENT_ID=${INFISICAL_CLIENT_ID}
+      - INFISICAL_CLIENT_SECRET=${INFISICAL_CLIENT_SECRET}
+      - INFISICAL_ENV=${INFISICAL_ENV}

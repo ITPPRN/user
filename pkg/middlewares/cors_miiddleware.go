@@ -13,7 +13,8 @@ func NewCorsOriginMiddleWare() func(*fiber.Ctx) error {
 		AllowOriginsFunc: nil,
 		// AllowOrigins:     "*",
 		// 1. ระบุ URL ของ Frontend (ห้ามใช้ "*")
-        AllowOrigins: "http://localhost:3000, http://localhost:8121", 
+        // AllowOrigins: "http://localhost:3000, http://localhost:8121", 
+		AllowOrigins: "http://localhost:3000, http://localhost:8121",
         
         // 2. ต้องเปิดเป็น true เพื่อให้ browser ยอมรับ cookie
         AllowCredentials: true,
