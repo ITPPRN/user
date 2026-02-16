@@ -51,6 +51,8 @@ deploy_to_server:
     - internal
   variables:
     DOCKER_HOST: unix:///var/run/docker.sock
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - docker compose pull  # ดึง Image ตัวล่าสุดที่เพิ่ง Build
     - docker compose up -d # สั่งรันแอปใหม่ทันที
