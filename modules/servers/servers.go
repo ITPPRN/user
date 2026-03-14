@@ -129,6 +129,7 @@ func (s *server) startRabbitMQ() {
 				"autocorp.department.begin",
 				"autocorp.section.begin",
 				"autocorp.position.begin",
+				"autocorp.user.begin",
 			}
 			for _, key := range keys {
 				if err := s.RabbitChannel.QueueBind(q.Name, key, "authen_event_topic", false, nil); err != nil {
@@ -166,16 +167,49 @@ func (s *server) startRabbitMQ() {
 }
 
 // ฟังก์ชันช่วยสำหรับสร้าง Channel ใหม่เมื่ออันเดิมตาย
+// func (s *server) reconnectChannel() {
+// 	for {
+// 		ch, err := s.RabbitConn.Channel()
+// 		if err == nil {
+// 			s.RabbitChannel = ch
+// 			return
+// 		}
+// 		logs.Error("Failed to reopen channel, retrying...", zap.Error(err))
+// 		time.Sleep(5 * time.Second)
+// 	}
+// }
 func (s *server) reconnectChannel() {
-	for {
-		ch, err := s.RabbitConn.Channel()
-		if err == nil {
-			s.RabbitChannel = ch
-			return
-		}
-		logs.Error("Failed to reopen channel, retrying...", zap.Error(err))
-		time.Sleep(5 * time.Second)
-	}
+    for {
+        // 1. ถ้า Connection เดิมตาย หรือ nil ให้ต่อใหม่ทั้งก้อน
+        if s.RabbitConn == nil || s.RabbitConn.IsClosed() {
+            logs.Info("🔄 RabbitMQ: Connection is closed, redialing...")
+            
+            // ใส่ Logic การต่อ Connection ใหม่ตรงนี้ (เช่น amqp.Dial)
+            // หรือเรียกฟังก์ชันที่ใช้สร้าง Connection ตอนแรก
+			uri,err := utils.UrlBuilder("rabbitmq",s.Cfg)
+			if  err != nil {
+				logs.Fatal(err)
+			}
+            newConn, err := amqp.Dial(uri) // ตัวอย่าง URL
+            if err != nil {
+                logs.Error("❌ Failed to reconnect Connection, retrying in 5s...", zap.Error(err))
+                time.Sleep(5 * time.Second)
+                continue
+            }
+            s.RabbitConn = newConn
+        }
+
+        // 2. เมื่อ Connection พร้อมแล้ว ค่อยขอ Channel
+        ch, err := s.RabbitConn.Channel()
+        if err == nil {
+            s.RabbitChannel = ch
+            logs.Info("✅ RabbitMQ: Channel reopened successfully")
+            return
+        }
+
+        logs.Error("❌ Failed to reopen channel, retrying in 5s...", zap.Error(err))
+        time.Sleep(5 * time.Second)
+    }
 }
 
 // func (s *server) startRabbitMQ() {
