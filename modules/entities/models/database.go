@@ -12,6 +12,7 @@ type CentralUser struct {
 	DepartmentID uint   `gorm:"column:department_id"`
 	SectionID    uint   `gorm:"column:section_id"`
 	PositionID   uint   `gorm:"column:position_id"`
+	Deleted      bool   `gorm:"column:deleted"`
 }
 
 func (CentralUser) TableName() string { return "users" }
@@ -33,6 +34,7 @@ type CentralDepartment struct {
 	DeptID   uint   `gorm:"column:department_id;primaryKey"`
 	DeptCode string `gorm:"column:department_code"`
 	Name     string `gorm:"column:department_name"`
+	Deleted  bool   `gorm:"column:deleted"`
 }
 
 func (CentralDepartment) TableName() string { return "department" }
@@ -40,14 +42,16 @@ func (CentralDepartment) TableName() string { return "department" }
 type CentralSection struct {
 	SectionID uint   `gorm:"column:section_id;primaryKey"`
 	Name      string `gorm:"column:section_name"`
+	Deleted   bool   `gorm:"column:deleted"`
 }
 
 func (CentralSection) TableName() string { return "section" }
 
 type CentralPosition struct {
-	PositionID   uint   `gorm:"position_id"`
-	Name         string `gorm:"position_name"`
-	PositionCode string `gorm:"position_code"`
+	PositionID   uint   `gorm:"column:position_id"`
+	Name         string `gorm:"column:position_name"`
+	PositionCode string `gorm:"column:position_code"`
+	Deleted      bool   `gorm:"column:deleted"`
 }
 
 func (CentralPosition) TableName() string { return "position" }

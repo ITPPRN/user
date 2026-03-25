@@ -33,10 +33,28 @@ func (s masterService) SyncAllPositionData() error {
 func (s masterService) savePositionsBatch(data []models.CentralPosition) error {
 	var positions []models.Positions
 
+	deletedCount := 0
+    emptyNameCount := 0
+
 	for _, position := range data {
+
+		if position.Deleted {
+            deletedCount++
+        }
+        
+        // เช็คชื่อว่าเป็นค่าว่างหรือไม่ (รวมถึงกรณีที่มีแค่ space ถ้าต้องการ)
+        if position.Name == "" {
+            emptyNameCount++
+        }
+
 		pos := position
 		positions = append(positions, *utils.SourcePositionsToPositinos(&pos))
 	}
+
+	
+        logs.Infof("📊 Batch Summary: [Deleted: %d] | [Empty Name: %d] | [Total in Batch: %d]", 
+            deletedCount, emptyNameCount, len(data))
+    
 
 	changedRows, err := s.masterRepo.SyncPosition(positions)
 	if err != nil {

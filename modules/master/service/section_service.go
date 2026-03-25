@@ -32,10 +32,27 @@ func (s *masterService) SyncAllSectionData() error {
 func (s *masterService) saveSectionsBatch(data []models.CentralSection) error {
 	var sections []models.Sections
 
+	deletedCount := 0
+    emptyNameCount := 0
+
 	for _, section := range data {
+
+		if section.Deleted {
+            deletedCount++
+        }
+        
+        // เช็คชื่อว่าเป็นค่าว่างหรือไม่ (รวมถึงกรณีที่มีแค่ space ถ้าต้องการ)
+        if section.Name == "" {
+            emptyNameCount++
+        }
+
 		sec := section
 		sections = append(sections, *utils.SourceSectionsToSections(&sec))
 	}
+
+	logs.Infof("📊 Batch Summary: [Deleted: %d] | [Empty Name: %d] | [Total in Batch: %d]", 
+            deletedCount, emptyNameCount, len(data))
+
 	changedRows, err := s.masterRepo.SyncSection(sections)
 	if err != nil {
 		logs.Warn(err)

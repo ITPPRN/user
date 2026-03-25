@@ -52,10 +52,20 @@ func (s *usersService) SyncAllUsersData() error {
 func (s *usersService) saveUsers(data []models.CentralUser) error {
 	var users []models.Users
 
+	deletedCount := 0
+
 	for _, user := range data {
+
+		if user.Deleted {
+            deletedCount++
+        }
+
 		use := user
 		users = append(users, *utils.SourceUserToUser(&use))
 	}
+
+	logs.Infof("📊 Batch Summary: [Deleted: %d] | [Total in Batch: %d]", 
+            deletedCount, len(data))
 
 	changedRows, err := s.userRepo.SyncUsers(users)
 	if err != nil {
