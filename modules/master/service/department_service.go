@@ -33,10 +33,28 @@ func (s masterService) saveDepartmentBatch(data []models.CentralDepartment) erro
 
 	var departments []models.Departments
 
+	deletedCount := 0
+    emptyNameCount := 0
+
+
 	for _, department := range data {
+
+		if department.Deleted {
+            deletedCount++
+        }
+        
+        // เช็คชื่อว่าเป็นค่าว่างหรือไม่ (รวมถึงกรณีที่มีแค่ space ถ้าต้องการ)
+        if department.Name == "" {
+            emptyNameCount++
+        }
+
 		dep := department
 		departments = append(departments, *utils.SourceDepartmentsToDepartments(&dep))
 	}
+
+	logs.Infof("📊 Batch Summary: [Deleted: %d] | [Empty Name: %d] | [Total in Batch: %d]", 
+            deletedCount, emptyNameCount, len(data))
+			
 	changedRows, err := s.masterRepo.SyncDepartment(departments)
 	if err != nil {
 		logs.Warn(err)

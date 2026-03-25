@@ -15,15 +15,25 @@ func NewSourceUsersRepositoryDB(db *gorm.DB) models.SourceUserRepository {
 }
 
 func (r *sourceUsersRepositoryDB) GetUsers(lastID uint, limit int) ([]models.CentralUser, error) {
+    var users []models.CentralUser
 
-	var users []models.CentralUser
+    err := r.db.Select(
+            "user_id", 
+            "username", 
+            "name_th", 
+            "name_en", 
+            "company_id", 
+            "department_id", 
+            "section_id", 
+            "position_id",
+            "deleted",
+        ).
+        Where("user_id > ? AND deleted = ?", lastID, false).
+        Order("user_id ASC").
+        Limit(limit).
+        Find(&users).Error
 
-	err := r.db.Where("user_id > ?", lastID).
-		Order("user_id ASC").
-		Limit(limit).
-		Find(&users).Error
-
-	return users, err
+    return users, err
 }
 
 func (r *sourceUsersRepositoryDB) FindByUsername(username string) (*models.CentralUser, error) {
