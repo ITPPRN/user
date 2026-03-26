@@ -73,13 +73,13 @@ func TestSyncDepartment_Success(t *testing.T) {
 	mock.ExpectBegin()
 
 	mock.ExpectQuery(regexp.QuoteMeta(`INSERT INTO "departments"`)).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "code"}).
-			AddRow(1, "department a", "123456"))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "code", "deleted"}).
+			AddRow(1, "department a", "123456", false))
 	mock.ExpectCommit()
 
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "departments"`)).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "code"}).
-			AddRow(1, "department a", "123456"))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "code", "deleted"}).
+			AddRow(1, "department a", "123456", false))
 
 	result, err := repo.SyncDepartment(departments)
 

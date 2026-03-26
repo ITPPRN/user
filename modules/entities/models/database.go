@@ -68,6 +68,8 @@ type Users struct {
 	SectionID    uint `gorm:"column:section_id" json:"section_id"`
 	PositionID   uint `gorm:"column:position_id" json:"position_id"`
 
+	Deleted bool `gorm:"column:deleted" json:"deleted"`
+
 	// IsActive  bool      `gorm:"column:is_active;default:true" json:"is_active"`
 	// UpdatedAt time.Time `gorm:"column:updated_at" json:"updated_at"`
 }
@@ -93,6 +95,8 @@ type Departments struct {
 	ID   uint   `gorm:"column:id;primaryKey" json:"id"`
 	Code string `gorm:"column:code" json:"code"`
 	Name string `gorm:"column:name" json:"name"`
+
+	Deleted bool `gorm:"column:deleted" json:"deleted"`
 }
 
 func (Departments) TableName() string { return "departments" }
@@ -100,6 +104,8 @@ func (Departments) TableName() string { return "departments" }
 type Sections struct {
 	ID   uint   `gorm:"column:id;primaryKey" json:"id"`
 	Name string `gorm:"column:name" json:"name"`
+
+	Deleted bool `gorm:"column:deleted" json:"deleted"`
 }
 
 func (Sections) TableName() string { return "sections" }
@@ -108,6 +114,8 @@ type Positions struct {
 	ID   uint   `gorm:"column:id;primaryKey" json:"id"`
 	Name string `gorm:"column:name" json:"name"`
 	Code string `gorm:"column:code" json:"code"`
+
+	Deleted bool `gorm:"column:deleted" json:"deleted"`
 }
 
 func (Positions) TableName() string { return "positions" }

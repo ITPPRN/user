@@ -30,11 +30,13 @@ func (r *masterRepositoryDB) SyncSection(sec []models.Sections) ([]models.Sectio
 			Columns: []clause.Column{{Name: "id"}},
 			DoUpdates: clause.Assignments(map[string]interface{}{
 				"name": gorm.Expr("EXCLUDED.name"),
+				"deleted": gorm.Expr("EXCLUDED.deleted"),
 			}),
 			Where: clause.Where{
 				Exprs: []clause.Expression{
 					gorm.Expr(`
-					sections.name IS DISTINCT FROM EXCLUDED.name
+					sections.name IS DISTINCT FROM EXCLUDED.name OR
+					sections.deleted IS DISTINCT FROM EXCLUDED.deleted
 	 			`),
 				},
 			},

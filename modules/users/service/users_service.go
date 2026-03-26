@@ -39,7 +39,7 @@ func (s *usersService) SyncAllUsersData() error {
 		},
 		s.saveUsers,
 		func(item models.CentralUser) uint {
-			return item.CompanyID
+			return item.UserID
 		},
 	)
 	if err != nil {

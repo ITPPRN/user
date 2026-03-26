@@ -17,6 +17,7 @@ type UserEvent struct {
 	DepartmentID uint   `json:"Department_id"`
 	SectionID    uint   `json:"section_id"`
 	PositionID   uint   `json:"position_id"`
+	Deleted      bool   `json:"deleted"`
 }
 
 type MessageCompaniesEvent struct {
@@ -42,6 +43,7 @@ type DepartmentEvent struct {
 	ID   uint   `json:"id"`
 	Code string `json:"code"`
 	Name string `json:"name"`
+	Deleted bool `json:"deleted"`
 }
 
 type MessageSectionEvent struct {
@@ -51,6 +53,7 @@ type MessageSectionEvent struct {
 type SectionEvent struct {
 	ID   uint   `json:"id"`
 	Name string `json:"name"`
+	Deleted bool `json:"deleted"`
 }
 
 type MessagePositionEvent struct {
@@ -61,6 +64,7 @@ type PositionEvent struct {
 	ID   uint   `json:"id"`
 	Name string `json:"name"`
 	Code string `json:"code"`
+	Deleted bool `json:"deleted"`
 }
 
 func (MessageUserEvent) String() string {
