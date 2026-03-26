@@ -28,7 +28,7 @@ func (r *sourceUsersRepositoryDB) GetUsers(lastID uint, limit int) ([]models.Cen
             "position_id",
             "deleted",
         ).
-        Where("user_id > ? AND deleted = ?", lastID, false).
+        Where("user_id > ?", lastID).
         Order("user_id ASC").
         Limit(limit).
         Find(&users).Error

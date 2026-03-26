@@ -6,7 +6,7 @@ func (r *sourceMasterRepositoryDB) GetDepartments(lastID uint, limit int) ([]mod
     var departments []models.CentralDepartment
 
     err := r.db.Select("department_id", "department_code", "department_name","deleted"). // ระบุเฉพาะที่ใช้
-        Where("department_id > ? AND deleted = ?", lastID, false).
+        Where("department_id > ?", lastID).
         Order("department_id ASC").
         Limit(limit).
         Find(&departments).Error

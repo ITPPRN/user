@@ -44,6 +44,7 @@ func (r *usersRepositoryDB) SyncUsers(users []models.Users) ([]models.Users, err
 				"department_id": gorm.Expr("EXCLUDED.department_id"),
 				"section_id":    gorm.Expr("EXCLUDED.section_id"),
 				"position_id":   gorm.Expr("EXCLUDED.position_id"),
+				"deleted":       gorm.Expr("EXCLUDED.deleted"),
 			}),
 			Where: clause.Where{
 				Exprs: []clause.Expression{
@@ -54,7 +55,8 @@ func (r *usersRepositoryDB) SyncUsers(users []models.Users) ([]models.Users, err
 					users.company_id        IS DISTINCT FROM EXCLUDED.company_id OR
 					users.department_id     IS DISTINCT FROM EXCLUDED.department_id OR
 					users.section_id        IS DISTINCT FROM EXCLUDED.section_id OR
-					users.position_id       IS DISTINCT FROM EXCLUDED.position_id 
+					users.position_id       IS DISTINCT FROM EXCLUDED.position_id OR
+					users.deleted           IS DISTINCT FROM EXCLUDED.deleted
 					`),
 				},
 			},

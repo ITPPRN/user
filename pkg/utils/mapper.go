@@ -28,6 +28,7 @@ func SourceUserToUser(req *models.CentralUser) *models.Users {
 		DepartmentID: req.DepartmentID,
 		SectionID:    req.SectionID,
 		PositionID:   req.PositionID,
+		Deleted:      req.Deleted,
 	}
 }
 
@@ -49,6 +50,7 @@ func SourceDepartmentsToDepartments(req *models.CentralDepartment) *models.Depar
 		ID:   req.DeptID,
 		Code: req.DeptCode,
 		Name: req.Name,
+		Deleted: req.Deleted,
 	}
 }
 
@@ -56,6 +58,7 @@ func SourceSectionsToSections(req *models.CentralSection) *models.Sections {
 	return &models.Sections{
 		ID:   req.SectionID,
 		Name: req.Name,
+		Deleted: req.Deleted,
 	}
 }
 
@@ -64,6 +67,7 @@ func SourcePositionsToPositinos(req *models.CentralPosition) *models.Positions {
 		ID:   req.PositionID,
 		Name: req.Name,
 		Code: req.PositionCode,
+		Deleted: req.Deleted,
 	}
 }
 
@@ -79,6 +83,7 @@ func UserToUserChangeEvent(req *models.Users) *events.UserEvent {
 		DepartmentID: req.DepartmentID,
 		SectionID:    req.SectionID,
 		PositionID:   req.PositionID,
+		Deleted:      req.Deleted,
 	}
 }
 
@@ -100,6 +105,7 @@ func DepartmentToDepartmentChangeEvent(req *models.Departments) *events.Departme
 		ID:   req.ID,
 		Code: req.Code,
 		Name: req.Name,
+		Deleted: req.Deleted,
 	}
 }
 
@@ -107,6 +113,7 @@ func SectionToSectionsChangeEvent(req *models.Sections) *events.SectionEvent {
 	return &events.SectionEvent{
 		ID:   req.ID,
 		Name: req.Name,
+		Deleted: req.Deleted,
 	}
 }
 
@@ -115,5 +122,6 @@ func PositionToPositionChangeEvent(req *models.Positions) *events.PositionEvent 
 		ID:   req.ID,
 		Name: req.Name,
 		Code: req.Code,
+		Deleted: req.Deleted,
 	}
 }

@@ -31,12 +31,14 @@ func (r *masterRepositoryDB) SyncDepartment(dept []models.Departments) ([]models
 			DoUpdates: clause.Assignments(map[string]interface{}{
 				"name": gorm.Expr("EXCLUDED.name"),
 				"code": gorm.Expr("EXCLUDED.code"),
+				"deleted": gorm.Expr("EXCLUDED.deleted"),
 			}),
 			Where: clause.Where{
 				Exprs: []clause.Expression{
 					gorm.Expr(`
 					departments.name IS DISTINCT FROM EXCLUDED.name OR
-					departments.code IS DISTINCT FROM EXCLUDED.code
+					departments.code IS DISTINCT FROM EXCLUDED.code OR
+					departments.deleted IS DISTINCT FROM EXCLUDED.deleted
 	 			`),
 				},
 			},

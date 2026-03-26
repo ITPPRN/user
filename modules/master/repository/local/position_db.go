@@ -31,12 +31,14 @@ func (r *masterRepositoryDB) SyncPosition(pos []models.Positions) ([]models.Posi
 			DoUpdates: clause.Assignments(map[string]interface{}{
 				"name": gorm.Expr("EXCLUDED.name"),
 				"code": gorm.Expr("EXCLUDED.code"),
+				"deleted": gorm.Expr("EXCLUDED.deleted"),
 			}),
 			Where: clause.Where{
 				Exprs: []clause.Expression{
 					gorm.Expr(`
 					positions.name IS DISTINCT FROM EXCLUDED.name OR
- 	 				positions.code IS DISTINCT FROM EXCLUDED.code
+	 				positions.code IS DISTINCT FROM EXCLUDED.code OR
+	 				positions.deleted IS DISTINCT FROM EXCLUDED.deleted
 	 			`),
 				},
 			},
