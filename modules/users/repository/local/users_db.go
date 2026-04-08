@@ -41,7 +41,7 @@ func (r *usersRepositoryDB) SyncUsers(users []models.Users) ([]models.Users, err
 				"name_th":       gorm.Expr("EXCLUDED.name_th"),
 				"name_en":       gorm.Expr("EXCLUDED.name_en"),
 				"company_id":    gorm.Expr("EXCLUDED.company_id"),
-				"department_id": gorm.Expr("EXCLUDED.department_id"),
+				"department_id": gorm.Expr("CASE WHEN EXCLUDED.department_id IS NULL OR EXCLUDED.department_id = 0 THEN users.department_id ELSE EXCLUDED.department_id END"),
 				"section_id":    gorm.Expr("EXCLUDED.section_id"),
 				"position_id":   gorm.Expr("EXCLUDED.position_id"),
 				"deleted":       gorm.Expr("EXCLUDED.deleted"),
