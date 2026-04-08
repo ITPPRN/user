@@ -18,7 +18,7 @@ func (r *masterRepositoryDB) SyncSection(sec []models.Sections) ([]models.Sectio
 	batchSize := 100
 
 	for i := 0; i < len(sec); i += batchSize {
-		end := batchSize
+		end := i + batchSize
 		if end > len(sec) {
 			end = len(sec)
 		}
@@ -29,7 +29,7 @@ func (r *masterRepositoryDB) SyncSection(sec []models.Sections) ([]models.Sectio
 		err := r.db.Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "id"}},
 			DoUpdates: clause.Assignments(map[string]interface{}{
-				"name": gorm.Expr("EXCLUDED.name"),
+				"name":    gorm.Expr("EXCLUDED.name"),
 				"deleted": gorm.Expr("EXCLUDED.deleted"),
 			}),
 			Where: clause.Where{

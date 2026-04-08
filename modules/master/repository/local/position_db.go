@@ -18,7 +18,7 @@ func (r *masterRepositoryDB) SyncPosition(pos []models.Positions) ([]models.Posi
 	batchSize := 100
 
 	for i := 0; i < len(pos); i += batchSize {
-		end := batchSize
+		end := i + batchSize
 		if end > len(pos) {
 			end = len(pos)
 		}
@@ -29,8 +29,8 @@ func (r *masterRepositoryDB) SyncPosition(pos []models.Positions) ([]models.Posi
 		err := r.db.Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "id"}},
 			DoUpdates: clause.Assignments(map[string]interface{}{
-				"name": gorm.Expr("EXCLUDED.name"),
-				"code": gorm.Expr("EXCLUDED.code"),
+				"name":    gorm.Expr("EXCLUDED.name"),
+				"code":    gorm.Expr("EXCLUDED.code"),
 				"deleted": gorm.Expr("EXCLUDED.deleted"),
 			}),
 			Where: clause.Where{

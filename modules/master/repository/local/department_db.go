@@ -18,7 +18,7 @@ func (r *masterRepositoryDB) SyncDepartment(dept []models.Departments) ([]models
 	batchSize := 100
 
 	for i := 0; i < len(dept); i += batchSize {
-		end := batchSize
+		end := i + batchSize
 		if end > len(dept) {
 			end = len(dept)
 		}
